@@ -1,156 +1,444 @@
 
-import type { Request, Response } from "express";
-import { UsersService } from "./users.service.js";
+import type {
+    Request,
+    Response
+} from "express";
+
+import {
+    UsersService,
+    UsersServiceError
+} from "./users.service.js";
+
+import type {
+    AdminContext
+} from "./users.types.js";
 
 const usersService = new UsersService();
 
-function getCompanyId(res: Response): number | null {
-    const companyId = res.locals.user?.companyId;
+// CONTEXTO ADMINISTRATIVO
 
-    return typeof companyId === "number" &&
-        Number.isSafeInteger(companyId) &&
-        companyId > 0
-        ? companyId
-        : null;
+function getAdminContext(
+    res: Response
+): AdminContext {
+
+    const user = res.locals.user;
+
+    if (
+        !user ||
+        typeof user.id !== "number" ||
+        !Number.isSafeInteger(user.id) ||
+        user.id <= 0 ||
+        typeof user.companyId !== "number" ||
+        !Number.isSafeInteger(user.companyId) ||
+        user.companyId <= 0
+    ) {
+        throw new UsersServiceError(
+            401,
+            "Usuário ou empresa não identificados."
+        );
+    }
+
+    if (user.role !== "ADMIN") {
+        throw new UsersServiceError(
+            403,
+            "Acesso restrito a administradores."
+        );
+    }
+
+    return {
+        id: user.id,
+        companyId: user.companyId
+    };
+}
+
+// VALIDAÇÃO DE ID
+
+function getUserId(
+    req: Request
+): number {
+
+    const rawId = req.params.id;
+
+    if (
+        typeof rawId !== "string" ||
+        !/^[1-9]\d*$/.test(rawId)
+    ) {
+        throw new UsersServiceError(
+            400,
+            "ID do usuário inválido."
+        );
+    }
+
+    const id = Number(rawId);
+
+    if (!Number.isSafeInteger(id)) {
+        throw new UsersServiceError(
+            400,
+            "ID do usuário inválido."
+        );
+    }
+
+    return id;
+}
+
+// VALIDAÇÃO DE NOME
+
+function validateName(
+    name: unknown
+): string {
+
+    if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.trim().length > 150
+    ) {
+        throw new UsersServiceError(
+            400,
+            "Informe um nome válido de até 150 caracteres."
+        );
+    }
+
+    return name.trim();
+}
+
+// VALIDAÇÃO DE EMAIL
+
+function validateEmail(
+    email: unknown
+): string {
+
+    if (typeof email !== "string") {
+        throw new UsersServiceError(
+            400,
+            "Email inválido."
+        );
+    }
+
+    const normalizedEmail =
+        email.trim().toLowerCase();
+
+    if (
+        normalizedEmail.length > 150 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+            normalizedEmail
+        )
+    ) {
+        throw new UsersServiceError(
+            400,
+            "Informe um email válido."
+        );
+    }
+
+    return normalizedEmail;
+}
+
+// VALIDAÇÃO DE SENHA
+
+function validatePassword(
+    password: unknown
+): string {
+
+    if (
+        typeof password !== "string" ||
+        password.length < 8 ||
+        password.length > 72 ||
+        Buffer.byteLength(password, "utf8") > 72
+    ) {
+        throw new UsersServiceError(
+            400,
+            "A senha deve possuir pelo menos 8 caracteres e no máximo 72 bytes."
+        );
+    }
+
+    return password;
+}
+
+// VALIDAÇÃO DE PERFIL
+
+function validateRole(
+    role: unknown
+): "USER" | "ADMIN" {
+
+    if (
+        role !== "USER" &&
+        role !== "ADMIN"
+    ) {
+        throw new UsersServiceError(
+            400,
+            "Perfil inválido. Utilize USER ou ADMIN."
+        );
+    }
+
+    return role;
+}
+
+// VALIDAÇÃO DE SITUAÇÃO
+
+function validateStatus(
+    status: unknown
+): "ATIVO" | "INATIVO" {
+
+    if (
+        status !== "ATIVO" &&
+        status !== "INATIVO"
+    ) {
+        throw new UsersServiceError(
+            400,
+            "Situação inválida. Utilize ATIVO ou INATIVO."
+        );
+    }
+
+    return status;
+}
+
+// TRATAMENTO CENTRALIZADO DE ERROS
+
+function handleError(
+    error: unknown,
+    res: Response
+): void {
+
+    if (error instanceof UsersServiceError) {
+
+        res.status(error.statusCode).json({
+            message: error.message
+        });
+
+        return;
+    }
+
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "ER_DUP_ENTRY"
+    ) {
+        res.status(409).json({
+            message: "Email já cadastrado."
+        });
+
+        return;
+    }
+
+    console.error(
+        "Erro no gerenciamento de usuários:",
+        error
+    );
+
+    res.status(500).json({
+        message: "Erro interno no gerenciamento de usuários."
+    });
 }
 
 export class UsersController {
 
-    async getAll(req: Request, res: Response): Promise<void> {
+    // GET /users
+
+    async getAll(
+        _req: Request,
+        res: Response
+    ): Promise<void> {
+
         try {
-            const companyId = getCompanyId(res);
+            const admin = getAdminContext(res);
 
-            if (companyId === null) {
-                res.status(401).json({
-                    message: "Empresa não identificada."
-                });
-                return;
-            }
-
-            const usuarios = await usersService.getAll(companyId);
+            const usuarios =
+                await usersService.getAll(
+                    admin.companyId
+                );
 
             res.status(200).json(usuarios);
 
-        } catch (erro) {
-            console.error("Erro ao listar usuários:", erro);
-
-            res.status(500).json({
-                message: "Erro interno ao listar usuários."
-            });
+        } catch (error) {
+            handleError(error, res);
         }
     }
 
-    async getById(req: Request, res: Response): Promise<void> {
+    // GET /users/:id
+
+    async getById(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
         try {
-            const id = Number(req.params.id);
-            const companyId = getCompanyId(res);
+            const admin = getAdminContext(res);
 
-            if (!Number.isSafeInteger(id) || id <= 0) {
-                res.status(400).json({
-                    message: "ID do usuário inválido."
-                });
-                return;
-            }
+            const id = getUserId(req);
 
-            if (companyId === null) {
-                res.status(401).json({
-                    message: "Empresa não identificada."
-                });
-                return;
-            }
-
-            const usuario = await usersService.getById(
-                id,
-                companyId
-            );
+            const usuario =
+                await usersService.getById(
+                    id,
+                    admin.companyId
+                );
 
             if (!usuario) {
                 res.status(404).json({
                     message: "Usuário não encontrado."
                 });
+
                 return;
             }
 
             res.status(200).json(usuario);
 
-        } catch (erro) {
-            console.error("Erro ao buscar usuário:", erro);
-
-            res.status(500).json({
-                message: "Erro interno ao buscar usuário."
-            });
+        } catch (error) {
+            handleError(error, res);
         }
     }
 
-    async create(req: Request, res: Response): Promise<void> {
+    // POST /users
+
+    async create(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
         try {
-            const companyId = getCompanyId(res);
-            const { name, email, password, role } = req.body ?? {};
+            const admin = getAdminContext(res);
 
-            if (companyId === null) {
-                res.status(401).json({
-                    message: "Empresa não identificada."
-                });
-                return;
-            }
-
-            if (
-                typeof name !== "string" ||
-                !name.trim() ||
-                typeof email !== "string" ||
-                !email.trim() ||
-                typeof password !== "string" ||
-                password.length < 8 ||
-                password.length > 72 ||
-                (role !== "USER" && role !== "ADMIN")
-            ) {
-                res.status(400).json({
-                    message: "Dados inválidos. Informe nome, email, senha de 8 a 72 caracteres e perfil USER ou ADMIN."
-                });
-                return;
-            }
-
-            const normalizedEmail = email.trim().toLowerCase();
-
-            if (
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-            ) {
-                res.status(400).json({
-                    message: "Email inválido."
-                });
-                return;
-            }
-
-            // companyId vem exclusivamente do JWT,
-            // nunca do corpo da requisição.
-            const usuario = await usersService.create({
-                name: name.trim(),
-                email: normalizedEmail,
+            const {
+                name,
+                email,
                 password,
-                role,
-                companyId
-            });
+                role
+            } = req.body ?? {};
+
+            const usuario =
+                await usersService.create(
+                    {
+                        name: validateName(name),
+                        email: validateEmail(email),
+                        password: validatePassword(password),
+                        role: validateRole(role),
+                        companyId: admin.companyId
+                    },
+                    admin
+                );
 
             res.status(201).json(usuario);
 
-        } catch (erro: unknown) {
-            if (
-                typeof erro === "object" &&
-                erro !== null &&
-                "code" in erro &&
-                erro.code === "ER_DUP_ENTRY"
-            ) {
-                res.status(409).json({
-                    message: "Email já cadastrado."
-                });
-                return;
-            }
+        } catch (error) {
+            handleError(error, res);
+        }
+    }
 
-            console.error("Erro ao criar usuário:", erro);
+    // PUT /users/:id
 
-            res.status(500).json({
-                message: "Erro interno ao criar usuário."
+    async update(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
+        try {
+            const admin = getAdminContext(res);
+
+            const id = getUserId(req);
+
+            const {
+                name,
+                email,
+                role
+            } = req.body ?? {};
+
+            const usuario =
+                await usersService.update(
+                    id,
+                    {
+                        name: validateName(name),
+                        email: validateEmail(email),
+                        role: validateRole(role)
+                    },
+                    admin
+                );
+
+            res.status(200).json(usuario);
+
+        } catch (error) {
+            handleError(error, res);
+        }
+    }
+
+    // PATCH /users/:id/password
+
+    async updatePassword(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
+        try {
+            const admin = getAdminContext(res);
+
+            const id = getUserId(req);
+
+            const { password } = req.body ?? {};
+
+            await usersService.updatePassword(
+                id,
+                validatePassword(password),
+                admin
+            );
+
+            res.status(200).json({
+                message: "Senha redefinida com sucesso."
             });
+
+        } catch (error) {
+            handleError(error, res);
+        }
+    }
+
+    // PATCH /users/:id/status
+
+    async updateStatus(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
+        try {
+            const admin = getAdminContext(res);
+
+            const id = getUserId(req);
+
+            const { status } = req.body ?? {};
+
+            const usuario =
+                await usersService.updateStatus(
+                    id,
+                    validateStatus(status),
+                    admin
+                );
+
+            res.status(200).json(usuario);
+
+        } catch (error) {
+            handleError(error, res);
+        }
+    }
+
+    // DELETE /users/:id
+
+    async delete(
+        req: Request,
+        res: Response
+    ): Promise<void> {
+
+        try {
+            const admin = getAdminContext(res);
+
+            const id = getUserId(req);
+
+            await usersService.delete(
+                id,
+                admin
+            );
+
+            res.status(200).json({
+                message: "Usuário excluído com sucesso."
+            });
+
+        } catch (error) {
+            handleError(error, res);
         }
     }
 }

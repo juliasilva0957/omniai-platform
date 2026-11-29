@@ -17,6 +17,7 @@ interface DatabaseUser extends RowDataPacket {
     role: "USER" | "ADMIN";
     companyId: number | null;
     passwordHash: string | null;
+    tokenVersion: number;
 }
 
 export class AuthService {
@@ -25,25 +26,29 @@ export class AuthService {
         credentials: LoginCredentials
     ): Promise<AuthResponse | null> {
 
-        const [usuarios] = await conexao.execute<DatabaseUser[]>(
-            `SELECT
-                u.id_usuario AS id,
-                u.nome AS name,
-                u.email,
-                CASE
-                    WHEN u.perfil = 'ADMINISTRADOR' THEN 'ADMIN'
-                    ELSE 'USER'
-                END AS role,
-                u.fk_empresa AS companyId,
-                u.senha_hash AS passwordHash
-             FROM usuarios u
-             INNER JOIN empresas e
-                ON u.fk_empresa = e.id_empresa
-             WHERE u.email = ?
-               AND e.situacao = 'ATIVA'
-             LIMIT 1`,
-            [credentials.email]
-        );
+        const [usuarios] =
+            await conexao.execute<DatabaseUser[]>(
+                `SELECT
+                    u.id_usuario AS id,
+                    u.nome AS name,
+                    u.email,
+                    CASE
+                        WHEN u.perfil = 'ADMINISTRADOR'
+                            THEN 'ADMIN'
+                        ELSE 'USER'
+                    END AS role,
+                    u.fk_empresa AS companyId,
+                    u.senha_hash AS passwordHash,
+                    u.versao_token AS tokenVersion
+                FROM usuarios u
+                INNER JOIN empresas e
+                    ON u.fk_empresa = e.id_empresa
+                WHERE u.email = ?
+                  AND u.situacao = 'ATIVO'
+                  AND e.situacao = 'ATIVA'
+                LIMIT 1`,
+                [credentials.email]
+            );
 
         const usuario = usuarios[0];
 
@@ -79,7 +84,8 @@ export class AuthService {
         const token = jwt.sign(
             {
                 role: user.role,
-                companyId: user.companyId
+                companyId: user.companyId,
+                tokenVersion: usuario.tokenVersion
             },
             secret,
             {

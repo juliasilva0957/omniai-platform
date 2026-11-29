@@ -33,6 +33,8 @@ export default function DashboardLayout() {
 
   return (
     <div className="dashboard-layout">
+      {/* MENU LATERAL */}
+
       <aside className="dashboard-sidebar">
         <div className="dashboard-sidebar-brand">
           <Sparkles size={25} />
@@ -43,6 +45,8 @@ export default function DashboardLayout() {
           className="dashboard-navigation"
           aria-label="Menu principal"
         >
+          {/* DASHBOARD */}
+
           <NavLink
             to="/dashboard"
             end
@@ -56,25 +60,45 @@ export default function DashboardLayout() {
             Dashboard
           </NavLink>
 
+          {/* AUTOMAÇÕES */}
+
           <div className="dashboard-nav-link disabled">
             <Workflow size={19} />
             Automações
           </div>
 
+          {/* MENU ADMINISTRATIVO */}
+
           {user?.role === "ADMIN" && (
             <>
-              <div className="dashboard-nav-link disabled">
+              <NavLink
+                to="/dashboard/users"
+                className={({ isActive }) =>
+                  `dashboard-nav-link ${
+                    isActive ? "active" : ""
+                  }`
+                }
+              >
                 <Users size={19} />
                 Usuários
-              </div>
+              </NavLink>
 
-              <div className="dashboard-nav-link disabled">
+              <NavLink
+                to="/dashboard/company"
+                className={({ isActive }) =>
+                  `dashboard-nav-link ${
+                    isActive ? "active" : ""
+                  }`
+                }
+              >
                 <Building2 size={19} />
-                Empresa
-              </div>
+                Minha Empresa
+              </NavLink>
             </>
           )}
         </nav>
+
+        {/* LOGOUT */}
 
         <button
           type="button"
@@ -86,11 +110,15 @@ export default function DashboardLayout() {
         </button>
       </aside>
 
+      {/* CONTEÚDO PRINCIPAL */}
+
       <div className="dashboard-main">
         <header className="dashboard-header">
           <div>
             <span className="dashboard-header-label">
-              ÁREA ADMINISTRATIVA
+              {user?.role === "ADMIN"
+                ? "ÁREA ADMINISTRATIVA"
+                : "ÁREA DO USUÁRIO"}
             </span>
 
             <h2>OmniAI</h2>

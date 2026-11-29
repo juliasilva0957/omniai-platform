@@ -14,6 +14,7 @@ interface DatabaseAuthUser extends RowDataPacket {
     id: number;
     role: "USER" | "ADMIN";
     companyId: number;
+    tokenVersion: number;
 }
 
 export async function authMiddleware(
@@ -45,6 +46,7 @@ export async function authMiddleware(
 
     let userId: number;
     let tokenCompanyId: number;
+    let tokenVersion: number;
 
     try {
         const decoded = jwt.verify(token, secret, {
@@ -57,8 +59,12 @@ export async function authMiddleware(
             !/^[1-9]\d*$/.test(decoded.sub) ||
             !Number.isSafeInteger(decoded.companyId) ||
             decoded.companyId <= 0 ||
-            (decoded.role !== "USER" &&
-             decoded.role !== "ADMIN")
+            !Number.isSafeInteger(decoded.tokenVersion) ||
+            decoded.tokenVersion < 0 ||
+            (
+                decoded.role !== "USER" &&
+                decoded.role !== "ADMIN"
+            )
         ) {
             res.status(401).json({
                 message: "Token inválido."
@@ -68,6 +74,7 @@ export async function authMiddleware(
 
         userId = Number(decoded.sub);
         tokenCompanyId = decoded.companyId;
+        tokenVersion = decoded.tokenVersion;
 
         if (!Number.isSafeInteger(userId)) {
             res.status(401).json({
@@ -93,12 +100,14 @@ export async function authMiddleware(
                             THEN 'ADMIN'
                         ELSE 'USER'
                     END AS role,
-                    u.fk_empresa AS companyId
+                    u.fk_empresa AS companyId,
+                    u.versao_token AS tokenVersion
                 FROM usuarios u
                 INNER JOIN empresas e
                     ON u.fk_empresa = e.id_empresa
                 WHERE u.id_usuario = ?
                   AND u.fk_empresa = ?
+                  AND u.situacao = 'ATIVO'
                   AND e.situacao = 'ATIVA'
                 LIMIT 1`,
                 [userId, tokenCompanyId]
@@ -113,6 +122,13 @@ export async function authMiddleware(
             return;
         }
 
+        if (usuario.tokenVersion !== tokenVersion) {
+            res.status(401).json({
+                message: "Sessão invalidada. Realize o login novamente."
+            });
+            return;
+        }
+
         res.locals.user = {
             id: usuario.id,
             role: usuario.role,
@@ -122,7 +138,10 @@ export async function authMiddleware(
         next();
 
     } catch (erro) {
-        console.error("Erro ao validar autenticação:", erro);
+        console.error(
+            "Erro ao validar autenticação:",
+            erro
+        );
 
         res.status(500).json({
             message: "Erro interno de autenticação."
