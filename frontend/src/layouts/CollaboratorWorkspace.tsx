@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Bell, RefreshCw } from "lucide-react";
 import { dashboardService } from "../services/dashboard.service";
 import { WorkspaceContext, type WorkspaceData } from "./workspace";
@@ -29,9 +29,11 @@ export default function CollaboratorWorkspace() {
         active.current = true;
         void refresh();
         const onFocus = () => { void refresh(); };
+        window.addEventListener("messages:sync", onFocus);
         window.addEventListener("focus", onFocus);
         return () => {
             active.current = false;
+            window.removeEventListener("messages:sync", onFocus);
             window.removeEventListener("focus", onFocus);
         };
     }, [refresh]);
@@ -63,11 +65,11 @@ export default function CollaboratorWorkspace() {
             <div className="work">
                 <header className="work-bar">
                     <span>Meu espaço de trabalho</span>
-                    <div className="work-bell" title="Notificações não lidas">
+                    <Link to="/dashboard/notifications" className="work-bell" title="Notificações não lidas">
                         <Bell size={18} aria-hidden />
                         <span className="work-sr">Notificações não lidas</span>
                         {data?.notifications ?? "—"}
-                    </div>
+                    </Link>
                     <button onClick={() => void refresh()} disabled={busy}
                         aria-label="Atualizar dados" title="Atualizar dados">
                         <RefreshCw size={16} />

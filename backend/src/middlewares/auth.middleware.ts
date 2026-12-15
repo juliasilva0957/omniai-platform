@@ -37,6 +37,17 @@ export async function authMiddleware(
 
     const token = authorization.slice(7);
 
+    const enrollment = req.baseUrl === "/auth" && ["/security", "/security/setup", "/security/confirm", "/logout"].includes(req.path);
+    const actor = await authenticate(token, enrollment);
+    if (!actor || actor === "mfa") {
+        res.status(actor ? 403 : 401).json({message: actor ? "Ative o segundo fator para continuar." : "Token inválido ou expirado."});
+        return;
+    }
+    res.locals.user = actor;
+    next();
+}
+
+export async function authenticate(token: string, enrollment = false) {
     let userId: number;
     let tokenCompanyId: number;
     let tokenVersion: number;
@@ -64,10 +75,7 @@ export async function authMiddleware(
                 decoded.role !== "ADMIN"
             )
         ) {
-            res.status(401).json({
-                message: "Token inválido."
-            });
-            return;
+            return null;
         }
 
         sessionId = decoded.jti;
@@ -76,20 +84,14 @@ export async function authMiddleware(
         tokenVersion = decoded.tokenVersion;
 
         if (!Number.isSafeInteger(userId)) {
-            res.status(401).json({
-                message: "Token inválido."
-            });
-            return;
+            return null;
         }
 
     } catch {
-        res.status(401).json({
-            message: "Token inválido ou expirado."
-        });
-        return;
+        return null;
     }
 
-    try {
+    {
         const [usuarios] =
             await conexao.execute<DatabaseAuthUser[]>(
                 `SELECT
@@ -119,34 +121,23 @@ export async function authMiddleware(
         const usuario = usuarios[0];
 
         if (!usuario) {
-            res.status(401).json({
-                message: "Usuário ou empresa sem acesso ativo."
-            });
-            return;
+            return null;
         }
 
         if (usuario.tokenVersion !== tokenVersion) {
-            res.status(401).json({
-                message: "Sessão invalidada. Realize o login novamente."
-            });
-            return;
+            return null;
         }
 
         if (requiresMfa(usuario.role) && !usuario.enrolled &&
-            !(req.baseUrl === "/auth" && ["/security", "/security/setup", "/security/confirm", "/logout"].includes(req.path))) {
-            res.status(403).json({ message: "Ative o segundo fator para continuar." });
-            return;
+            !enrollment) {
+            return "mfa" as const;
         }
-        res.locals.user = {
+        return {
             sessionId,
             id: usuario.id,
             role: usuario.role,
             companyId: usuario.companyId
         };
 
-        next();
-
-    } catch (error) {
-        next(error);
     }
 }

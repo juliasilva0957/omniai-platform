@@ -5,7 +5,7 @@ import { config } from "dotenv";
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test") {
     config({ path: existsSync(".env.app") ? ".env.app" : ".env", quiet: true });
 }
-for (const name of ["DB_PASSWORD", "JWT_SECRET", "MFA_KEY"]) {
+for (const name of ["DB_PASSWORD", "JWT_SECRET", "MFA_KEY", "WHATSAPP_KEY", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"]) {
     const path = process.env[name + "_FILE"];
     if (path) process.env[name] = readFileSync(path, "utf8").trimEnd();
 }

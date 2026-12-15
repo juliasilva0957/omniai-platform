@@ -45,6 +45,10 @@ export class ProvisioningService {
 
             const companyId = companyResult.insertId;
 
+            await connection.execute(
+                "INSERT INTO canais(fk_empresa,nome,provedor) VALUES (?,'Interno','INTERNO')", [companyId]
+            );
+
             // 2. Criptografar senha do administrador
             const passwordHash = await bcrypt.hash(
                 data.admin.password,

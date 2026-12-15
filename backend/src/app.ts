@@ -1,3 +1,5 @@
+import messaging from "./modules/messaging/routes.js";
+import { webhook } from "./modules/messaging/whatsapp.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -39,6 +41,7 @@ app.use(
 );
 
 app.use(apiLimit);
+app.use("/webhooks/whatsapp", express.raw({type:"application/json", limit:"1mb", inflate:false}), webhook);
 app.use(express.json({ limit: "100kb", inflate: false }));
 
 // HEALTH CHECK
@@ -60,6 +63,7 @@ app.use("/announcements", announcementsRoutes);
 app.use("/activities", activitiesRoutes);
 app.use("/notifications", notificationsRoutes);
 
+app.use(messaging);
 app.use((_req, res) => {
     res.status(404).json({ message: "Rota não encontrada." });
 });

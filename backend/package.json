@@ -9,7 +9,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test:workspace": "npm run build && node --test tests/collaborator.test.mjs",
-    "test:integration": "npm run build && node --test tests/collaborator.test.mjs tests/isolation.test.mjs tests/account.test.mjs",
+    "test:integration": "npm run build && node --test tests/collaborator.test.mjs tests/isolation.test.mjs tests/account.test.mjs tests/messaging.test.mjs",
     "test:security": "npm run build && node --test tests/security.test.mjs",
     "setup:local": "node scripts/setup-local.mjs"
   },
@@ -27,6 +27,7 @@
     "mysql2": "^3.27.0",
     "otpauth": "^9.6.0",
     "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -36,6 +37,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
     "@types/qrcode": "^1.5.6",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

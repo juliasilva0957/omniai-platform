@@ -1,3 +1,4 @@
+import { migrateMessaging } from "./migrate-messaging.mjs";
 import { parse } from "dotenv";
 import mysql from "mysql2/promise";
 import { randomBytes } from "node:crypto";
@@ -14,6 +15,10 @@ const db = await mysql.createConnection({ host, serverPublicKey: pinned, port: N
     user: config.DB_USER, password: config.DB_PASSWORD });
 const randomKey = () => randomBytes(32).toString("hex");
 const grants = {
+    canais: "SELECT,INSERT,UPDATE", conversas: "SELECT,INSERT,UPDATE",
+    conversas_participantes: "SELECT,INSERT,UPDATE", mensagens: "SELECT,INSERT,UPDATE",
+    contatos_externos: "SELECT,INSERT", integracoes_whatsapp: "SELECT,INSERT,UPDATE",
+    mensagens_leituras: "SELECT,INSERT,UPDATE",
     empresas: "SELECT,UPDATE", usuarios: "SELECT,INSERT,UPDATE", logs_auditoria: "INSERT",
     avisos: "SELECT,INSERT,UPDATE,DELETE", avisos_destinatarios: "SELECT,INSERT,UPDATE,DELETE",
     atividades: "SELECT,INSERT,UPDATE", atividades_responsaveis: "SELECT,INSERT,UPDATE,DELETE",
@@ -29,6 +34,7 @@ try {
     if (!pinned) writeFileSync(keyFile, serverPublicKey, { flag: "wx" });
     const migration = readFileSync("database/migrations/004_account_security.sql", "utf8");
     for (const statement of migration.split(";").filter(s => s.trim())) await db.query(statement);
+    await migrateMessaging(db);
     for (const role of ["app", "test"]) {
         const file = ".env." + role;
         if (!existsSync(file)) {
@@ -61,7 +67,7 @@ try {
         console.log("Permissões locais aplicadas para " + role);
     }
 } catch (error) {
-    console.error("Não foi possível preparar o banco local.", error.code ?? "Verifique a configuração.");
+    console.error("Não foi possível preparar o banco local.", error.code ?? (error.message.startsWith("Mapeie") ? error.message : "Verifique a configuração."));
     process.exitCode = 1;
 } finally {
     await db.end();

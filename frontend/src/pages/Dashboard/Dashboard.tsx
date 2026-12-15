@@ -1,7 +1,8 @@
 
 import { useAuth } from "../../contexts/AuthContext";
 
-import AdminDashboard from "./components/AdminDashboard";
+import { lazy, Suspense } from "react";
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 import UserDashboard from "./components/UserDashboard";
 
@@ -21,7 +22,7 @@ export default function Dashboard() {
 
             {user.role === "ADMIN" ? (
 
-                <AdminDashboard />
+                <Suspense fallback={<p>Carregando painel…</p>}><AdminDashboard /></Suspense>
 
             ) : (
 

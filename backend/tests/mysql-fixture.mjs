@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
 
 const tables = ["empresas", "usuarios", "logs_auditoria", "avisos", "avisos_destinatarios",
-    "atividades", "atividades_responsaveis", "notificacoes"];
+    "atividades", "atividades_responsaveis", "notificacoes", "canais", "conversas", "conversas_participantes", "mensagens", "mensagens_leituras","integracoes_whatsapp","contatos_externos"];
 
 // Each test file runs in its own Node process. Set DB_NAME before loading the app.
 export async function startFixture(t) {
@@ -55,9 +55,11 @@ export async function startFixture(t) {
     const [[current]] = await pool.query("SELECT DATABASE() AS name");
     assert.equal(current.name, schema);
     const { default: app } = await import("../dist/app.js");
-    const server = app.listen(0, "127.0.0.1");
+    const { createMessagingServer } = await import("../dist/modules/messaging/socket.js");
+    const { server, io } = createMessagingServer(app);
+    server.listen(0, "127.0.0.1");
     await once(server, "listening");
-    resources.push(() => new Promise(resolve => server.close(resolve)));
+    resources.push(() => new Promise(resolve => io.close(resolve)));
     const base = "http://127.0.0.1:" + server.address().port;
     async function api(token, path, method = "GET", body, expected = 200) {
         const headers = { "Content-Type": "application/json" };

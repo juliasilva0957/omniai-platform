@@ -1,6 +1,9 @@
+import MessagingProvider from "../pages/Messages/MessagingProvider";
+import { useChat } from "../pages/Messages/chat";
+import NotificationBell from "./NotificationBell";
 import { api } from "../services/api";
 import {
-  Building2, ClipboardList, LayoutDashboard, LogOut, ShieldCheck,
+  Bell, MessagesSquare, Building2, ClipboardList, LayoutDashboard, LogOut, ShieldCheck,
   Megaphone, Sparkles, Users, Workflow
 } from "lucide-react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -21,9 +24,18 @@ const collaboratorLinks = [
 ];
 
 export default function DashboardLayout() {
+  const { user } = useAuth();
+  return <MessagingProvider key={user?.companyId + "-" + user?.id}><Workspace /></MessagingProvider>;
+}
+
+function Workspace() {
+  const { chats } = useChat();
+  const unread = chats?.reduce((total,c)=>total+c.unread,0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const security = useLocation().pathname === "/dashboard/security";
+  const { pathname } = useLocation();
+  const security = pathname === "/dashboard/security";
+  const notifications = pathname === "/dashboard/notifications";
   if (!user) return null;
   if (user.enrollmentRequired && !security) return <Navigate to="/dashboard/security" replace />;
   const admin = user.role === "ADMIN";
@@ -57,6 +69,12 @@ export default function DashboardLayout() {
               <Icon size={19} /> {label}
             </NavLink>
           ))}
+          <NavLink className="dashboard-nav-link" to="/dashboard/messages">
+            <MessagesSquare size={19} /> Mensagens {!!unread && <strong className="msg-count">{unread}</strong>}
+          </NavLink>
+          <NavLink className="dashboard-nav-link" to="/dashboard/notifications">
+            <Bell size={19} /> Notificações
+          </NavLink>
           <NavLink className="dashboard-nav-link" to="/dashboard/security">
             <ShieldCheck size={19} /> Segurança
           </NavLink>
@@ -71,7 +89,7 @@ export default function DashboardLayout() {
         </button>
       </aside>
       <div className="dashboard-main">
-        {security ? <div className="dashboard-content"><Outlet /></div> : admin ? (
+        {pathname === "/dashboard/messages" ? <Outlet /> : security || notifications ? <div className="dashboard-content"><Outlet /></div> : admin ? (
           <>
             <header className="dashboard-header">
               <div>
@@ -79,6 +97,7 @@ export default function DashboardLayout() {
                 <h2>OmniAI</h2>
               </div>
               <div className="dashboard-user">
+                <NotificationBell />
                 <div className="dashboard-user-info">
                   <strong>{user.name}</strong>
                   <span>Administrador</span>

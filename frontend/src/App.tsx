@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+const Messages = lazy(() => import("./pages/Messages/Messages"));
+import Notifications from "./pages/Notifications/Notifications";
 import Security from "./pages/Security/Security";
 import Recover from "./pages/Security/Recover";
 
@@ -54,6 +57,8 @@ function App() {
           <Route element={<ProtectedRoute />}>
 
             <Route element={<DashboardLayout />}>
+              <Route path="/dashboard/messages" element={<Suspense fallback={<p>Carregando mensagens…</p>}><Messages /></Suspense>} />
+              <Route path="/dashboard/notifications" element={<Notifications />} />
               <Route path="/dashboard/security" element={<Security />} />
 
               <Route

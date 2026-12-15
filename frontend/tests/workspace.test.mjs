@@ -54,6 +54,7 @@ test("Painel do colaborador e navegação por perfil", async t => {
                 notice.isRead = true;
                 return send({ message: "OK" });
             case "/announcements/me/unread-count": return send({ totalUnread: Number(!notice.isRead) });
+            case "/conversations": return send([]);
             case "/notifications/unread-count":
                 return failBell ? send({}, 503) : send({ totalUnread: notice.isRead ? 2 : 3 });
             case "/activities/me": return send(empty ? [] : [task, next]);

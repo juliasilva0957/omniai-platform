@@ -444,7 +444,7 @@ export default function AdminDashboard() {
                     <h2>Integrações e automações</h2>
 
                     <p>
-                        Conheça os próximos recursos do OmniAI.
+                        Gerencie seus canais e conheça os próximos recursos.
                     </p>
 
                 </header>
@@ -474,11 +474,11 @@ export default function AdminDashboard() {
 
                                     <p>{integration.description}</p>
 
-                                    <span className="dashboard-coming-soon">
+                                    {integration.name === "WhatsApp" ? <Link to="/dashboard/messages?canais=1">Gerenciar canal</Link> : <span className="dashboard-coming-soon">
 
                                         Em desenvolvimento
 
-                                    </span>
+                                    </span>}
 
                                 </div>
 

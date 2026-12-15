@@ -1,3 +1,4 @@
+import { useChat } from "../../Messages/chat";
 import { CalendarDays, CircleCheck, CirclePlay, Clock, Megaphone, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../contexts/AuthContext";
@@ -8,6 +9,7 @@ import { AnnouncementList } from "../../MyAnnouncements/MyAnnouncements";
 export default function UserDashboard() {
     const { user } = useAuth();
     const { data: { summary, unread } } = useWorkspace();
+    const { chats } = useChat();
     const metrics = [
         { label: "Avisos não lidos", value: unread, icon: Megaphone, color: "pink", path: "my-announcements?filtro=nao-lidos" },
         { label: "Pendentes", value: summary?.pending, icon: Clock, color: "amber", path: "my-activities?filtro=PENDENTE" },
@@ -30,6 +32,12 @@ export default function UserDashboard() {
                     </Link>
                 ))}
             </nav>
+            {chats?.some(c=>c.latest && !c.archived) && <section>
+                <div className="work-heading"><h2>Mensagens recentes</h2><Link to="/dashboard/messages">Ver todas →</Link></div>
+                {chats.filter(c=>c.latest && !c.archived).slice(0,3).map(c=><Link className="msg-preview" key={c.id} to={"/dashboard/messages?id="+c.id}>
+                    <strong>{c.title}</strong> {c.latest?.text}
+                </Link>)}
+            </section>}
             <section>
                 <div className="work-heading">
                     <h2>Avisos recentes</h2>
