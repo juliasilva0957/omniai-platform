@@ -1,3 +1,5 @@
+import Security from "./pages/Security/Security";
+import Recover from "./pages/Security/Recover";
 
 import {
   BrowserRouter,
@@ -46,11 +48,13 @@ function App() {
 
           <Route path="/" element={<Home />} />
 
+          <Route path="/recuperar-senha" element={<Recover />} />
           <Route path="/login" element={<Login />} />
 
           <Route element={<ProtectedRoute />}>
 
             <Route element={<DashboardLayout />}>
+              <Route path="/dashboard/security" element={<Security />} />
 
               <Route
                 path="/dashboard"

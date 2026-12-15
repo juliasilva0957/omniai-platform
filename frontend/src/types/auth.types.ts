@@ -7,11 +7,13 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   companyId: number;
+  enrollmentRequired?: boolean;
 }
 
 export interface LoginCredentials {
   email: string;
   password: string;
+  code?: string;
 }
 
 export interface LoginResponse {

@@ -1,7 +1,9 @@
-import "dotenv/config";
+import { existsSync, readFileSync } from "node:fs";
+import { config as loadEnv } from "dotenv";
+loadEnv({ path: existsSync(".env.test") ? ".env.test" : ".env", quiet: true });
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
 
 const tables = ["empresas", "usuarios", "logs_auditoria", "avisos", "avisos_destinatarios",
@@ -12,7 +14,8 @@ export async function startFixture(t) {
     const { DB_HOST: host, DB_USER: user, DB_PASSWORD: password, DB_NAME: source } = process.env;
     assert.ok(["localhost", "127.0.0.1", "::1"].includes(host), "Use um MySQL local para os testes.");
     assert.ok(source, "Configure DB_NAME.");
-    const config = { host, user, password, port: Number(process.env.DB_PORT) };
+    const config = { host, user, password, port: Number(process.env.DB_PORT),
+        serverPublicKey: existsSync(".env.mysql-public.pem") ? readFileSync(".env.mysql-public.pem", "utf8") : undefined };
     const schema = "omnia_test_" + randomUUID().replaceAll("-", "");
     const admin = await mysql.createConnection({ ...config, database: source });
     const resources = [];
@@ -41,6 +44,10 @@ export async function startFixture(t) {
         assert.doesNotMatch(ddl, /REFERENCES\s+`[^`]+`\s*\.|DATA DIRECTORY|INDEX DIRECTORY/i);
         await sql.query(ddl.replace(/ AUTO_INCREMENT=\d+/, ""));
     }
+    const migration = readFileSync(new URL("../database/migrations/004_account_security.sql", import.meta.url), "utf8");
+    for (const statement of migration.split(";").filter(s => s.trim())) await sql.query(statement);
+    process.env.NODE_ENV = "test";
+    process.env.MFA_KEY = randomBytes(32).toString("hex");
     process.env.DB_NAME = schema;
     process.env.JWT_SECRET = randomUUID();
     const { default: pool } = await import("../dist/config/database.js");
@@ -63,5 +70,5 @@ export async function startFixture(t) {
         assert.equal(response.status, expected, method + " " + path + " " + (data.message || response.status));
         return data;
     }
-    return { api, sql, connect };
+    return { api, sql, connect, base };
 }

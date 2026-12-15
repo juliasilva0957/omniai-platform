@@ -24,6 +24,7 @@ test("Painel do colaborador e navegação por perfil", async t => {
         isOverdue: true, dueAt: new Date(Date.now() - 86400000).toISOString() };
     const next = { ...task, id: 5, title: "Revisão", isOverdue: false,
         dueAt: new Date(Date.now() + 86400000).toISOString() };
+    let limited = true;
     let failBell = true;
     let empty = false;
     let rejectUpdate = true;
@@ -35,9 +36,17 @@ test("Painel do colaborador e navegação por perfil", async t => {
         if (url.hostname !== "api.test") return route.abort();
         const path = url.pathname;
         const send = (json, status = 200) => route.fulfill({ json, status });
+        if (path === "/auth/login" && limited) {
+            limited = false;
+            return route.fulfill({
+                status: 429, json: { message: "Aguarde" },
+                headers: { "Retry-After": "90", "Access-Control-Expose-Headers": "Retry-After" }
+            });
+        }
         if (path === "/auth/login") return send({ user, token: "test" });
         if (request.headers().authorization !== "Bearer test") errors.push("JWT ausente");
         if (request.method() === "PATCH") patches.push(path);
+        if (path === "/auth/logout") return send({ revoked: 1 });
         switch (path) {
             case "/announcements/me": return send(empty ? [] : [notice]);
             case "/announcements/me/3": return send(notice);
@@ -66,10 +75,13 @@ test("Painel do colaborador e navegação por perfil", async t => {
     });
     const text = value => page.getByText(value, { exact: true });
     const click = value => text(value).first().click();
-    const login = async () => {
+    const submitLogin = async () => {
         await page.locator("input[type=email]").fill("ana@example.test");
         await page.locator("input[type=password]").fill("teste-local");
         await page.locator("button[type=submit]").click();
+    };
+    const login = async () => {
+        await submitLogin();
         await text("Olá, Ana!").waitFor();
     };
     const navigate = path => page.evaluate(path => {
@@ -77,6 +89,8 @@ test("Painel do colaborador e navegação por perfil", async t => {
         window.dispatchEvent(new PopStateEvent("popstate"));
     }, path);
     await page.goto(new URL("/login", server.resolvedUrls.local[0]).href);
+    await submitLogin();
+    await text("Muitas tentativas de login. Aguarde 2 min.").waitFor();
     await login();
     await text("Prazo vencido").waitFor();
     assert.equal(await page.locator(".work-metric").count(), 6);

@@ -164,7 +164,9 @@ test("Isolamento e integridade no MySQL", async t => {
                 ["INSERT INTO notificacoes (fk_empresa,fk_usuario,tipo,titulo,mensagem) VALUES (?,?,'SISTEMA','Teste','Teste')",
                     [a.company.id, b.user.id]]
             ]) {
-                await assert.rejects(sql.execute(statement, params), { code: "ER_NO_REFERENCED_ROW_2" });
+                await assert.rejects(sql.execute(statement, params), error =>
+                    ["ER_NO_REFERENCED_ROW", "ER_NO_REFERENCED_ROW_2"].includes(error.code)
+                    && error.sqlState === "23000");
             }
         });
     });

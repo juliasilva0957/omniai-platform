@@ -234,15 +234,7 @@ function handleError(
         return;
     }
 
-    console.error(
-        "Erro no gerenciamento de notificações:",
-        error
-    );
-
-    res.status(500).json({
-        message:
-            "Erro interno no gerenciamento de notificações."
-    });
+    throw error;
 }
 
 export class NotificationsController {

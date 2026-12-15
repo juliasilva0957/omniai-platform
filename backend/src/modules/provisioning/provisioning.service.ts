@@ -1,3 +1,4 @@
+import { passwordGuidance, validPassword } from "../auth/password.js";
 
 import conexao from "../../config/database.js";
 import type { ResultSetHeader } from "mysql2";
@@ -14,6 +15,7 @@ export class ProvisioningService {
         data: ProvisionCompany
     ): Promise<ProvisionResult> {
 
+        if (!validPassword(data.admin.password)) throw new Error(passwordGuidance);
         const connection = await conexao.getConnection();
 
         try {
@@ -95,11 +97,8 @@ export class ProvisioningService {
             // desfaz os cadastros da transação
             try {
                 await connection.rollback();
-            } catch (rollbackError) {
-                console.error(
-                    "Erro ao desfazer provisionamento:",
-                    rollbackError
-                );
+            } catch {
+                console.error("Falha ao desfazer provisionamento.");
             }
 
             throw erro;

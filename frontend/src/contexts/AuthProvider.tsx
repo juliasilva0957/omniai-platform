@@ -68,7 +68,7 @@ export function AuthProvider({
 
     const login = useCallback(async (
         credentials: LoginCredentials
-    ): Promise<void> => {
+    ): Promise<'mfa' | 'ok'> => {
 
         setIsLoading(true);
 
@@ -97,6 +97,7 @@ export function AuthProvider({
             setToken(newToken);
 
             setUser(newUser);
+            return 'ok';
 
         } catch (error) {
 
@@ -104,10 +105,17 @@ export function AuthProvider({
 
             if (axios.isAxiosError(error)) {
 
+                if (error.response?.data?.mfaRequired) return "mfa";
+                if (error.response?.status === 429) {
+                    const seconds = Number(error.response.headers["retry-after"]);
+                    const wait = seconds > 0 ? "Aguarde " + Math.ceil(seconds / 60) + " min." : "Tente novamente mais tarde.";
+                    throw new Error("Muitas tentativas de login. " + wait, { cause: error });
+                }
+
                 if (error.response?.status === 401) {
 
                     throw new Error(
-                        "Email ou senha incorretos.", { cause: error }
+                        credentials.code ? "Código inválido ou já utilizado." : "Email ou senha incorretos.", { cause: error }
                     );
                 }
 
@@ -138,6 +146,7 @@ export function AuthProvider({
                 isAuthenticated: Boolean(user && token),
                 isLoading,
                 login,
+                enrolled: () => setUser(current => current && ({ ...current, enrollmentRequired: false })),
                 logout
             }}
         >

@@ -1,3 +1,4 @@
+import { validPassword } from "../auth/password.js";
 import type { Request, Response } from "express";
 import { ProvisioningService } from "./provisioning.service.js";
 
@@ -35,9 +36,7 @@ export class ProvisioningController {
             !admin.name.trim() ||
             typeof admin.email !== "string" ||
             !admin.email.trim() ||
-            typeof admin.password !== "string" ||
-            admin.password.length < 8 ||
-            admin.password.length > 72
+            !validPassword(admin.password)
         ) {
             res.status(400).json({
                 message: "Dados de provisionamento inválidos."
@@ -101,7 +100,7 @@ export class ProvisioningController {
                 return;
             }
 
-            console.error("Erro no provisionamento:", erro);
+            console.error("Falha ao provisionar empresa.");
 
             res.status(500).json({
                 message: "Erro interno ao cadastrar empresa."

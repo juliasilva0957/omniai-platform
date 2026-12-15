@@ -1,15 +1,22 @@
+import securityRoutes from "./security.routes.js";
 
 import { Router } from "express";
 import { AuthController } from "./auth.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { requireRole } from "../../middlewares/role.middleware.js";
 
+import { loginIpLimit, loginAccountLimit, validateLogin } from "../../middlewares/security.js";
+
 const router = Router();
 const authController = new AuthController();
 
 // Rota pública de login
-router.post("/login", (req, res) =>
-    authController.login(req, res)
+router.post(
+    "/login",
+    loginIpLimit,
+    validateLogin,
+    loginAccountLimit,
+    (req, res) => authController.login(req, res)
 );
 
 // Rota para qualquer usuário autenticado
@@ -33,4 +40,5 @@ router.get(
     }
 );
 
+router.use(securityRoutes);
 export default router;

@@ -1,3 +1,4 @@
+import { requiresMfa } from "../modules/auth/accounts.js";
 
 import type {
     Request,
@@ -6,6 +7,7 @@ import type {
 } from "express";
 
 import jwt from "jsonwebtoken";
+import { env, jwtScope } from "../config/env.js";
 import type { RowDataPacket } from "mysql2";
 
 import conexao from "../config/database.js";
@@ -15,6 +17,7 @@ interface DatabaseAuthUser extends RowDataPacket {
     role: "USER" | "ADMIN";
     companyId: number;
     tokenVersion: number;
+    enrolled: number;
 }
 
 export async function authMiddleware(
@@ -33,28 +36,23 @@ export async function authMiddleware(
     }
 
     const token = authorization.slice(7);
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-        console.error("JWT_SECRET não configurada.");
-
-        res.status(500).json({
-            message: "Erro interno de autenticação."
-        });
-        return;
-    }
 
     let userId: number;
     let tokenCompanyId: number;
     let tokenVersion: number;
+    let sessionId: string;
 
     try {
-        const decoded = jwt.verify(token, secret, {
+        const decoded = jwt.verify(token, env.JWT_SECRET, {
+            ...jwtScope,
+            maxAge: "1h",
             algorithms: ["HS256"]
         });
 
         if (
             typeof decoded === "string" ||
+            !Number.isSafeInteger(decoded.exp) ||
+            typeof decoded.jti !== "string" ||
             typeof decoded.sub !== "string" ||
             !/^[1-9]\d*$/.test(decoded.sub) ||
             !Number.isSafeInteger(decoded.companyId) ||
@@ -72,6 +70,7 @@ export async function authMiddleware(
             return;
         }
 
+        sessionId = decoded.jti;
         userId = Number(decoded.sub);
         tokenCompanyId = decoded.companyId;
         tokenVersion = decoded.tokenVersion;
@@ -101,16 +100,20 @@ export async function authMiddleware(
                         ELSE 'USER'
                     END AS role,
                     u.fk_empresa AS companyId,
-                    u.versao_token AS tokenVersion
+                    u.versao_token AS tokenVersion,
+                    (m.fk_usuario IS NOT NULL) AS enrolled
                 FROM usuarios u
                 INNER JOIN empresas e
                     ON u.fk_empresa = e.id_empresa
-                WHERE u.id_usuario = ?
+                JOIN sessoes s ON s.fk_usuario=u.id_usuario AND s.fk_empresa=u.fk_empresa
+                  AND s.versao=u.versao_token AND s.revogada_em IS NULL AND s.expira_em>NOW()
+                LEFT JOIN fatores_mfa m ON m.fk_usuario=u.id_usuario AND m.fk_empresa=u.fk_empresa
+                WHERE s.id=? AND u.id_usuario = ?
                   AND u.fk_empresa = ?
                   AND u.situacao = 'ATIVO'
                   AND e.situacao = 'ATIVA'
                 LIMIT 1`,
-                [userId, tokenCompanyId]
+                [sessionId, userId, tokenCompanyId]
             );
 
         const usuario = usuarios[0];
@@ -129,7 +132,13 @@ export async function authMiddleware(
             return;
         }
 
+        if (requiresMfa(usuario.role) && !usuario.enrolled &&
+            !(req.baseUrl === "/auth" && ["/security", "/security/setup", "/security/confirm", "/logout"].includes(req.path))) {
+            res.status(403).json({ message: "Ative o segundo fator para continuar." });
+            return;
+        }
         res.locals.user = {
+            sessionId,
             id: usuario.id,
             role: usuario.role,
             companyId: usuario.companyId
@@ -137,14 +146,7 @@ export async function authMiddleware(
 
         next();
 
-    } catch (erro) {
-        console.error(
-            "Erro ao validar autenticação:",
-            erro
-        );
-
-        res.status(500).json({
-            message: "Erro interno de autenticação."
-        });
+    } catch (error) {
+        next(error);
     }
 }

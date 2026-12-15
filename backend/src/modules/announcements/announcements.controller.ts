@@ -311,14 +311,7 @@ function handleError(
         return;
     }
 
-    console.error(
-        "Erro no gerenciamento de avisos:",
-        error
-    );
-
-    res.status(500).json({
-        message: "Erro interno no gerenciamento de avisos."
-    });
+    throw error;
 }
 
 export class AnnouncementsController {

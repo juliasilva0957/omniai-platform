@@ -9,7 +9,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test:workspace": "npm run build && node --test tests/collaborator.test.mjs",
-    "test:integration": "npm run build && node --test tests/collaborator.test.mjs tests/isolation.test.mjs"
+    "test:integration": "npm run build && node --test tests/collaborator.test.mjs tests/isolation.test.mjs tests/account.test.mjs",
+    "test:security": "npm run build && node --test tests/security.test.mjs",
+    "setup:local": "node scripts/setup-local.mjs"
   },
   "keywords": [],
   "author": "",
@@ -17,8 +19,15 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3"
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.27.0",
+    "otpauth": "^9.6.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -26,6 +35,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

@@ -1,0 +1,20 @@
+.account { max-width: 820px; margin: auto; color: #332457; overflow-wrap: anywhere; }
+.account h1, .account h2 { color: #290087; }
+.account h1 { font-size: clamp(24px, 4vw, 32px); }
+.account h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.account h2 svg { color: #a230a4; flex-shrink: 0; }
+.account-label { color: #78217d; font-size: 13px; font-weight: 600; }
+.account section { background: white; border: 1px solid #e3daef; padding: clamp(16px, 3vw, 28px); border-radius: 16px; margin-top: 18px; }
+.account section, .account form, .account label { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.account label { font-size: 14px; gap: 5px; font-weight: 600; }
+.account p, .account small { color: #635576; font-size: 14px; }
+.account [role="alert"] { color: #aa2040; margin-top: 12px; }
+.account-actions, .account-session { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.account-session { justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee7f5; font-size: 14px; }
+.account button:not(.btn) { background: #f5f0ff; color: #421c82; border: 1px solid #ddd0f4; border-radius: 10px; padding: 10px 15px; font-weight: 600; font-size: 14px; }
+.account button:not(.btn):hover { background: #ebe1ff; }
+.account button { white-space: normal; max-width: 100%; justify-self: start; }
+.account code { background: #f6f3fc; padding: 10px; border-radius: 8px; user-select: all; }
+.account-recover { display: grid; min-height: 100vh; background: #f7f5fd; padding: 18px; }
+.account-recover .account { width: min(100%, 490px); min-width: 0; }
+.login-page button.login-back-link { background: transparent; border: none; margin: 10px 0; }

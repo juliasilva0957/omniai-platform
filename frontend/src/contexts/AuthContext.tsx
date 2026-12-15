@@ -7,7 +7,8 @@ interface AuthContextData {
     isLoading: boolean;
     login: (
         credentials: LoginCredentials
-    ) => Promise<void>;
+    ) => Promise<'mfa' | 'ok'>;
+    enrolled: () => void;
     logout: () => void;
 }
 

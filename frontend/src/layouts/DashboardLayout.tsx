@@ -1,8 +1,9 @@
+import { api } from "../services/api";
 import {
-  Building2, ClipboardList, LayoutDashboard, LogOut,
+  Building2, ClipboardList, LayoutDashboard, LogOut, ShieldCheck,
   Megaphone, Sparkles, Users, Workflow
 } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import CollaboratorWorkspace from "./CollaboratorWorkspace";
 import "./DashboardLayout.css";
@@ -22,13 +23,22 @@ const collaboratorLinks = [
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const security = useLocation().pathname === "/dashboard/security";
   if (!user) return null;
+  if (user.enrollmentRequired && !security) return <Navigate to="/dashboard/security" replace />;
   const admin = user.role === "ADMIN";
   const links = admin ? adminLinks : collaboratorLinks;
 
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
+  async function handleLogout() {
+    let unconfirmed = false;
+    try {
+      await api.post("/auth/logout");
+    } catch {
+      unconfirmed = true;
+    } finally {
+      logout();
+      navigate("/login", { replace: true, state: { unconfirmed } });
+    }
   }
 
   return (
@@ -47,6 +57,9 @@ export default function DashboardLayout() {
               <Icon size={19} /> {label}
             </NavLink>
           ))}
+          <NavLink className="dashboard-nav-link" to="/dashboard/security">
+            <ShieldCheck size={19} /> Segurança
+          </NavLink>
           {admin && (
             <div className="dashboard-nav-link disabled">
               <Workflow size={19} /> Automações
@@ -58,7 +71,7 @@ export default function DashboardLayout() {
         </button>
       </aside>
       <div className="dashboard-main">
-        {admin ? (
+        {security ? <div className="dashboard-content"><Outlet /></div> : admin ? (
           <>
             <header className="dashboard-header">
               <div>

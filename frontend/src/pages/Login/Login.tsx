@@ -16,6 +16,7 @@ import {
   Link,
   Navigate,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 
 import { useAuth } from "../../contexts/AuthContext";
@@ -24,6 +25,7 @@ import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const {
     login,
@@ -34,6 +36,8 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  const [secondStep, setSecondStep] = useState(false);
+  const [code, setCode] = useState("");
   const [showPassword, setShowPassword] =
     useState(false);
 
@@ -60,10 +64,15 @@ export default function Login() {
     }
 
     try {
-      await login({
+      const result = await login({
         email: email.trim().toLowerCase(),
         password,
+        ...(secondStep ? { code: code.trim() } : {})
       });
+      if (result === "mfa") {
+        setSecondStep(true);
+        return;
+      }
 
       navigate("/dashboard", {
         replace: true,
@@ -163,7 +172,9 @@ export default function Login() {
             </p>
           </div>
 
+          {state?.unconfirmed && <p role="alert">Você saiu deste navegador. Não foi possível confirmar o encerramento no servidor. Ao entrar novamente, confira as sessões em Segurança.</p>}
           <form onSubmit={handleSubmit}>
+            <div hidden={secondStep}>
             <div className="form-group">
               <label
                 htmlFor="email"
@@ -245,6 +256,15 @@ export default function Login() {
               </div>
             </div>
 
+            </div>
+            {secondStep && <div className="form-group">
+              <label htmlFor="mfa" className="form-label">Código do autenticador ou de reserva</label>
+              <input id="mfa" className="form-input" autoComplete="one-time-code"
+                value={code} onChange={e => setCode(e.target.value)} required autoFocus maxLength={32} />
+              <button type="button" className="login-back-link" onClick={() => {
+                setCode(""); setSecondStep(false); setError("");
+              }}>Usar outra conta</button>
+            </div>}
             {error && (
               <div
                 className="login-error"
@@ -261,7 +281,7 @@ export default function Login() {
             >
               {isLoading
                 ? "Entrando..."
-                : "Entrar na plataforma"}
+                : secondStep ? "Confirmar código" : "Entrar na plataforma"}
 
               {!isLoading && (
                 <ArrowRight size={19} />
@@ -269,6 +289,7 @@ export default function Login() {
             </button>
           </form>
 
+          <div className="login-help"><Link to="/recuperar-senha">Esqueci minha senha</Link></div>
           <div className="login-help">
             <p>
               Ainda não possui acesso?

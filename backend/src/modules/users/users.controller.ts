@@ -1,3 +1,4 @@
+import { passwordGuidance, validPassword } from "../auth/password.js";
 
 import type {
     Request,
@@ -138,18 +139,7 @@ function validatePassword(
     password: unknown
 ): string {
 
-    if (
-        typeof password !== "string" ||
-        password.length < 8 ||
-        password.length > 72 ||
-        Buffer.byteLength(password, "utf8") > 72
-    ) {
-        throw new UsersServiceError(
-            400,
-            "A senha deve possuir pelo menos 8 caracteres e no máximo 72 bytes."
-        );
-    }
-
+    if (!validPassword(password)) throw new UsersServiceError(400, passwordGuidance);
     return password;
 }
 
@@ -220,14 +210,7 @@ function handleError(
         return;
     }
 
-    console.error(
-        "Erro no gerenciamento de usuários:",
-        error
-    );
-
-    res.status(500).json({
-        message: "Erro interno no gerenciamento de usuários."
-    });
+    throw error;
 }
 
 export class UsersController {

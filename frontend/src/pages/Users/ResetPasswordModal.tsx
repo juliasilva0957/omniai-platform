@@ -68,11 +68,11 @@ export default function ResetPasswordModal({
         setError("");
 
         if (
-            password.length < 8 ||
+            [...password.trim()].length < 15 ||
             new TextEncoder().encode(password).length > 72
         ) {
             setError(
-                "A senha deve possuir pelo menos 8 caracteres e no máximo 72 bytes."
+                "A senha deve possuir pelo menos 15 caracteres e no máximo 72 bytes."
             );
 
             return;
@@ -188,7 +188,7 @@ export default function ResetPasswordModal({
                                     : "password"
                             }
                             className="form-input"
-                            placeholder="Mínimo de 8 caracteres"
+                            placeholder="Mínimo de 15 caracteres"
                             autoComplete="new-password"
                             value={password}
                             onChange={(event) =>
