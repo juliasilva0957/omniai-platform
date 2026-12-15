@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test:workspace": "npm run build && node --test tests/collaborator.test.mjs",
+    "test:integration": "npm run build && node --test tests/collaborator.test.mjs tests/isolation.test.mjs"
   },
   "keywords": [],
   "author": "",

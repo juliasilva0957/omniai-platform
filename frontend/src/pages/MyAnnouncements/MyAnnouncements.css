@@ -1,0 +1,4 @@
+.work .notice-dot { height: 8px; width: 8px; border-radius: 50%; margin-top: 7px; background: #b52bb3; }
+.work .notice-read { display: flex; gap: 4px; align-items: center; color: #216848; font-size: 12px; }
+.work .notice-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.work .work-detail + .notice-preview { display: none; }

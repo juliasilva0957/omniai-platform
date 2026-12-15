@@ -101,11 +101,10 @@ export default function Users() {
     // CARREGAR USUÁRIOS
 
     const loadUsers = useCallback(async () => {
+        setIsLoading(true);
+        setError("");
 
         try {
-            setIsLoading(true);
-            setError("");
-
             const data = await usersService.getAll();
 
             setUsers(data);
@@ -135,7 +134,11 @@ export default function Users() {
     }, [handleUnauthorized]);
 
     useEffect(() => {
-        void loadUsers();
+        let active = true;
+        queueMicrotask(() => {
+            if (active) void loadUsers();
+        });
+        return () => { active = false; };
     }, [loadUsers]);
 
     // INDICADORES
@@ -688,11 +691,10 @@ export default function Users() {
                                             <td>
 
                                                 <span
-                                                    className={`users-role-badge ${
-                                                        user.role === "ADMIN"
+                                                    className={`users-role-badge ${user.role === "ADMIN"
                                                             ? "users-role-admin"
                                                             : "users-role-user"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {user.role === "ADMIN"
                                                         ? <ShieldCheck size={14} />
@@ -708,11 +710,10 @@ export default function Users() {
                                             <td>
 
                                                 <span
-                                                    className={`users-status-badge ${
-                                                        isActive
+                                                    className={`users-status-badge ${isActive
                                                             ? "users-status-active"
                                                             : "users-status-inactive"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <span className="users-status-dot" />
 
@@ -765,11 +766,10 @@ export default function Users() {
 
                                                     <button
                                                         type="button"
-                                                        className={`users-action-btn ${
-                                                            isActive
+                                                        className={`users-action-btn ${isActive
                                                                 ? "users-action-disable"
                                                                 : "users-action-enable"
-                                                        }`}
+                                                            }`}
                                                         title={
                                                             isCurrentUser
                                                                 ? "Você não pode desativar sua conta"
@@ -851,6 +851,7 @@ export default function Users() {
                 <CreateUserModal
                     onClose={closeModal}
                     onCreated={handleUserCreated}
+                    onUnauthorized={handleUnauthorized}
                 />
             )}
 

@@ -4,67 +4,65 @@ import {
   Navigate,
   Outlet,
   Route,
-  Routes,
+  Routes
 } from "react-router-dom";
 
-import {
-  AuthProvider,
-  useAuth,
-} from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/AuthProvider";
+import { useAuth } from "./contexts/AuthContext";
 
 import Home from "./pages/Home/Home";
 import Login from "./pages/Login/Login";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Company from "./pages/Company/Company";
 import Users from "./pages/Users/Users";
+import Announcements from "./pages/Announcements/Announcements";
+import Activities from "./pages/Activities/Activities";
+import MyActivities from "./pages/MyActivities/MyActivities";
+import MyAnnouncements from "./pages/MyAnnouncements/MyAnnouncements";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 import DashboardLayout from "./layouts/DashboardLayout";
 
-function AdminRoute() {
+function RoleRoute({ role }: { role: "ADMIN" | "USER" }) {
+
   const { user } = useAuth();
 
-  if (user?.role !== "ADMIN") {
-    return (
-      <Navigate
-        to="/dashboard"
-        replace
-      />
-    );
+  if (user?.role !== role) {
+
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;
 }
 
 function App() {
+
   return (
     <BrowserRouter>
+
       <AuthProvider>
+
         <Routes>
-          {/* ROTAS PÚBLICAS */}
 
-          <Route
-            path="/"
-            element={<Home />}
-          />
+          <Route path="/" element={<Home />} />
 
-          <Route
-            path="/login"
-            element={<Login />}
-          />
-
-          {/* ROTAS AUTENTICADAS */}
+          <Route path="/login" element={<Login />} />
 
           <Route element={<ProtectedRoute />}>
+
             <Route element={<DashboardLayout />}>
+
               <Route
                 path="/dashboard"
                 element={<Dashboard />}
               />
 
-              {/* ROTAS ADMINISTRATIVAS */}
+              <Route element={<RoleRoute role="USER" />}>
+                <Route path="/dashboard/my-announcements" element={<MyAnnouncements />} />
+                <Route path="/dashboard/my-activities" element={<MyActivities />} />
+              </Route>
+              <Route element={<RoleRoute role="ADMIN" />}>
 
-              <Route element={<AdminRoute />}>
                 <Route
                   path="/dashboard/company"
                   element={<Company />}
@@ -74,20 +72,32 @@ function App() {
                   path="/dashboard/users"
                   element={<Users />}
                 />
-              </Route>
-            </Route>
-          </Route>
 
-          {/* ROTA INEXISTENTE */}
+                <Route
+                  path="/dashboard/announcements"
+                  element={<Announcements />}
+                />
+
+                <Route
+                  path="/dashboard/activities"
+                  element={<Activities />}
+                />
+
+              </Route>
+
+            </Route>
+
+          </Route>
 
           <Route
             path="*"
-            element={
-              <Navigate to="/" replace />
-            }
+            element={<Navigate to="/" replace />}
           />
+
         </Routes>
+
       </AuthProvider>
+
     </BrowserRouter>
   );
 }

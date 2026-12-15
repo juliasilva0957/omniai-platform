@@ -1,0 +1,17 @@
+.work .task-status, .work .task-date, .work .task-late, .work .task-done {
+    font-size: 12px;
+    font-weight: 600;
+}
+.work .task-status { padding: 4px 10px; border-radius: 20px; }
+.work .PENDENTE { background: #fff3dc; color: #814900; }
+.work .EM_ANDAMENTO { background: #f1ebff; color: #471694; }
+.work .CONCLUIDA { background: #e4f7ed; color: #13653e; }
+.work .task-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 10px 0 0;
+    color: #645779;
+}
+.work .task-late { color: #bd2037; display: inline-block; }
+.work .task-done { grid-column: 1 / -1; color: #196240; text-align: center; padding-top: 8px; border-top: 1px solid #ede9f4; }

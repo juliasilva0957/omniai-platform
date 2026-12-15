@@ -191,6 +191,14 @@ Para verificar seu funcionamento:
 http://localhost:3333/health
 ```
 
+## Testes de integração com MySQL
+
+Na raiz do projeto, execute `npm --prefix backend run test:integration` para compilar o backend e testar os módulos implementados. Para executar apenas os fluxos do colaborador, use `npm --prefix backend run test:workspace`.
+
+A suíte requer um MySQL local com o esquema atualizado e as variáveis de conexão configuradas em `backend/.env`. A conta precisa consultar a estrutura das tabelas e criar, alterar e remover bancos de teste. Cada arquivo usa um banco exclusivo com prefixo `omnia_test_`, dados fictícios e uma chave JWT gerada para a execução. A suíte copia somente as definições das tabelas e remove os bancos de teste ao terminar. Uma interrupção forçada do processo pode impedir a limpeza.
+
+Os testes iniciam a aplicação Express em uma porta local livre. Eles verificam persistência por outra conexão, isolamento por empresa e usuário, permissões, sessões, auditoria, concorrência e reversão de transações. O provisionamento é testado diretamente pelo serviço interno.
+
 ## 🖥️ Funcionalidades planejadas
 
 ### Portal da empresa
